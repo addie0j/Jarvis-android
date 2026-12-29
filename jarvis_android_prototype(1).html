@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06111d">
+<title>J.A.R.V.I.S. — Android Prototype</title>
+<style>
+:root{--cyan:#55dcff;--blue:#168dff;--bg:#06111d;--panel:#0b2031;--muted:#8da9ba}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 38%,#103a58 0,#071827 38%,#030912 78%);color:#eafaff;font-family:system-ui,Segoe UI,sans-serif;display:flex;justify-content:center}
+main{width:min(100%,520px);padding:24px 20px 36px;text-align:center}
+h1{letter-spacing:.28em;font-size:22px;font-weight:600;margin:10px 0 4px;color:var(--cyan)}
+.sub{font-size:11px;letter-spacing:.24em;color:#91b9ca}
+.status{margin:22px auto 14px;color:var(--cyan);font-size:12px;letter-spacing:.18em}
+.core{width:220px;height:220px;margin:20px auto 26px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#0b4260 0 12%,#071d31 13% 33%,#0a2b43 34% 36%,transparent 37%);border:1px solid #1a9dce;box-shadow:0 0 24px #168dff66,inset 0 0 25px #168dff55}
+.core:before,.core:after{content:"";position:absolute;border-radius:50%;inset:12px;border:1px dashed #42cfff99;animation:spin 18s linear infinite}
+.core:after{inset:28px;border:2px solid #168dff55;border-left-color:var(--cyan);border-right-color:transparent;animation:spin 7s linear infinite reverse}
+.arc{font-size:40px;color:var(--cyan);text-shadow:0 0 18px #55dcff}
+@keyframes spin{to{transform:rotate(360deg)}}
+button{border:1px solid #4acfff;background:linear-gradient(135deg,#0c4d72,#09243a);color:#eaffff;padding:14px 20px;border-radius:28px;font-size:15px;letter-spacing:.05em;box-shadow:0 0 18px #168dff33;cursor:pointer}
+button:active{transform:scale(.98)}
+#mic{min-width:190px}
+.panel{margin-top:24px;text-align:left;background:#071827cc;border:1px solid #1a5875;border-radius:16px;padding:16px;box-shadow:0 10px 30px #0005}
+.label{font-size:10px;letter-spacing:.2em;color:#70c9e8;margin-bottom:8px}
+#output{min-height:70px;line-height:1.5;color:#e3f8ff;white-space:pre-wrap}
+.small{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
+footer{font-size:10px;color:#63899b;margin-top:24px;letter-spacing:.12em}
+</style>
+</head>
+<body>
+<main>
+  <div class="sub">PERSONAL AI INTERFACE · ANDROID PROTOTYPE</div>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="status" id="status">SYSTEM STANDBY</div>
+  <div class="core"><div class="arc">✧</div></div>
+  <button id="mic">🎙 START LISTENING</button>
+  <section class="panel">
+    <div class="label">JARVIS RESPONSE</div>
+    <div id="output">Good evening. JARVIS prototype is online. Tap the button and try “Hello Jarvis”, “What time is it?” or “Tell me the date”.</div>
+  </section>
+  <div class="small">Voice recognition needs an internet-connected browser that supports speech input. Allow microphone access when asked. This first prototype runs in the browser; it is not yet always-listening and does not control phone settings.</div>
+  <footer>MARK I · VOICE INTERFACE PROTOTYPE</footer>
+</main>
+<script>
+const statusEl=document.getElementById('status');
+const output=document.getElementById('output');
+const mic=document.getElementById('mic');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null, listening=false;
+function speak(text){
+  output.textContent=text;
+  if('speechSynthesis' in window){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-IN'; u.rate=0.96; u.pitch=0.9;
+    speechSynthesis.speak(u);
+  }
+}
+function respond(raw){
+  const q=raw.toLowerCase();
+  let answer;
+  if(q.includes('time')) answer='The current time is '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';
+  else if(q.includes('date')||q.includes('day')) answer='Today is '+new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'.';
+  else if(q.includes('hello')||q.includes('hey jarvis')||q.includes('hi jarvis')) answer='Hello. JARVIS systems are online. How may I assist you?';
+  else if(q.includes('who are you')) answer='I am JARVIS, your Android voice assistant prototype.';
+  else if(q.includes('thank')) answer='You are welcome. Standing by.';
+  else answer='I heard: '+raw+'. My basic command set is active. We will connect the AI brain in the next development phase.';
+  speak(answer);
+}
+if(!SR){
+  statusEl.textContent='VOICE INPUT NOT SUPPORTED';
+  mic.disabled=true;
+  output.textContent='This browser does not support speech recognition. Open this page in a recent version of Chrome on Android and try again.';
+}else{
+  recognition=new SR();
+  recognition.lang='en-IN';
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  recognition.onstart=()=>{listening=true;statusEl.textContent='LISTENING…';mic.textContent='■ STOP LISTENING';};
+  recognition.onend=()=>{listening=false;statusEl.textContent='SYSTEM STANDBY';mic.textContent='🎙 START LISTENING';};
+  recognition.onerror=(e)=>{statusEl.textContent='MICROPHONE: '+e.error.toUpperCase();};
+  recognition.onresult=(e)=>{const heard=e.results[0][0].transcript;output.textContent='You: '+heard;respond(heard);};
+  mic.addEventListener('click',()=>{if(listening) recognition.stop(); else {try{recognition.start();}catch(e){statusEl.textContent='PLEASE TRY AGAIN';}}});
+}
+</script>
+</body>
+</html>
